@@ -1,24 +1,42 @@
-#include "AudioPlayer.h"
+#include "Player.h"
 #include <iostream>
-#include <string>
 
 int main() {
-    std::string filename;
+    Player player;
 
-    std::cout << "Enter audio file path: ";
-    std::getline(std::cin, filename);
+    std::cout << "Commands:\n";
+    std::cout << "  o <file>  - open\n";
+    std::cout << "  p         - play\n";
+    std::cout << "  e         - pause\n";
+    std::cout << "  s         - stop\n";
+    std::cout << "  q         - quit\n";
 
-    if (filename.empty()) {
-        std::cerr << "No file specified\n";
-        return 1;
+    bool running = true;
+
+    while (running) {
+        std::string cmd;
+        std::cin >> cmd;
+
+        if (cmd == "o") {
+            std::string file;
+            std::cin >> file;
+            player.open(file);
+        }/**/
+        else if (cmd == "p") {
+            player.play();
+        }
+        else if (cmd == "e") {
+            player.pause();
+        }
+        else if (cmd == "s") {
+            player.stop();
+        }
+        else if (cmd == "q") {
+            running = false;
+        }
     }
 
-    std::cout << "Starting audio player...\n";
-
-    AudioPlayer player;
-    player.play(filename);
-
-    std::cout << "Press Enter to exit...";
+    std::cout << "END\n";
     std::cin.get();
 
     return 0;

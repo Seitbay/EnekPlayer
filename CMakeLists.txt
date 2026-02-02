@@ -11,13 +11,27 @@ set(FFMPEG_ROOT       "${CMAKE_SOURCE_DIR}/lib/ffmpeg_dev")
 project(MediaPlayer)
 
 
-add_executable(MediaPlayer src/main.cpp src/AudioPlayer.cpp)
+add_executable(MediaPlayer src/main.cpp)
 
 target_compile_definitions(MediaPlayer PRIVATE SDL_MAIN_HANDLED)
 
+# --- Исходники проекта ---
+target_sources(MediaPlayer PRIVATE
+    src/AudioPlayer.cpp
+
+    src/core/Demuxer.cpp
+    src/core/AudioDecoder.cpp
+    src/core/AudioResampler.cpp
+    src/core/AudioOutput.cpp
+
+    src/Player/Player.cpp
+)
 
 # --- Подключение библиотек ---
 target_include_directories(MediaPlayer PRIVATE
+    src
+    src/core
+    src/Player
     ${SDL2_ROOT}/include/SDL2
     ${FFMPEG_ROOT}/include
 )
