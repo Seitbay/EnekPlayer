@@ -7,9 +7,23 @@ extern "C" {
     #include <libavformat/avformat.h>
 }
 
+Player::~Player() {
+    if (packet_) av_packet_free(&packet_);
+    if (frame_)  av_frame_free(&frame_);
+}
+
 
 bool Player::open(const std::string& file) {
     stop();
+
+    if (!packet_) packet_ = av_packet_alloc();
+    if (!frame_)  frame_  = av_frame_alloc();
+
+    if (!packet_ || !frame_) {
+        std::cerr << "Failed to allocate packet/frame\n";
+        return false;
+    }
+    
 
     if (!demuxer_.open(file)) return false;
     if (!audioDecoder_.open(demuxer_.audioStream())) return false;
@@ -55,32 +69,24 @@ void Player::play() {
     m_state = PlayerState::Playing;
     audioOutput_.pause(false);
 
-    AVPacket* packet = av_packet_alloc();
-    AVFrame*  frame  = av_frame_alloc();
-
-    if (!packet || !frame) {
+    if (!packet_ || !frame_) {
         std::cerr << "Failed to allocate packet/frame\n";
         return;
     }
 
     while (m_state != PlayerState::Stopped &&
-        demuxer_.readPacket(packet)) {
+        demuxer_.readPacket(packet_)) {
 
-        // === ПАУЗА ===
-        while (m_state == PlayerState::Paused) {
-            SDL_Delay(10);
-        }
-
-        if (packet->stream_index == demuxer_.audioStreamIndex()) {
+        if (packet_->stream_index == demuxer_.audioStreamIndex()) {
 
             // send packet → decoder
-            if (audioDecoder_.sendPacket(packet)) {
+            if (audioDecoder_.sendPacket(packet_)) {
 
                 // receive frames → resample → play
-                while (audioDecoder_.receiveFrame(frame)) {
+                while (audioDecoder_.receiveFrame(frame_)) {
 
                     uint8_t* pcm = nullptr;
-                    int size = audioResampler_.convert(frame, &pcm);
+                    int size = audioResampler_.convert(frame_, &pcm);
 
                     if (size > 0) {
                         audioOutput_.play(pcm, size);
@@ -89,24 +95,24 @@ void Player::play() {
             }
         }
 
-        av_packet_unref(packet);
+        av_packet_unref(packet_);
     }
     std::cout << "End of file reached\n";
-    // === Ждём, пока SDL доиграет буфер ===
+    // Ждём, пока SDL доиграет буфер
+    /*
     while (audioOutput_.queuedSize() > 0 &&
         m_state != PlayerState::Stopped) {
         SDL_Delay(50);
     }
 
-    // === Очистка ===
     av_frame_free(&frame);
-    av_packet_free(&packet);
+    av_packet_free(&packet);*/
 
 
 
-    audioOutput_.clear();
-    audioDecoder_.flush();
-    m_state = PlayerState::Stopped;
+    //audioOutput_.clear();
+    //audioDecoder_.flush();
+    //m_state = PlayerState::Stopped;
 }
 
 void Player::pause() {

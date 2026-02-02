@@ -8,6 +8,8 @@
 
 class Player {
 public:
+    ~Player();
+
     bool open(const std::string& file);
     void play();
     void pause();
@@ -22,4 +24,7 @@ private:
 
     PlayerState m_state = PlayerState::Stopped;
     std::string currentFile;
+
+    AVPacket* packet_ = nullptr;
+    AVFrame*  frame_  = nullptr;
 };
